@@ -1,0 +1,70 @@
+:root {
+  --pc-accent: #2f6b4f;
+  --pc-blank: rgba(47, 107, 79, .14);
+}
+[data-bs-theme="dark"] {
+  --pc-accent: #7fc29b;
+  --pc-blank: rgba(127, 194, 155, .18);
+  --bs-body-bg: #16181b;
+}
+body { -webkit-text-size-adjust: 100%; }
+.btn-primary { --bs-btn-bg: var(--pc-accent); --bs-btn-border-color: var(--pc-accent);
+               --bs-btn-hover-bg: var(--pc-accent); --bs-btn-hover-border-color: var(--pc-accent);
+               --bs-btn-active-bg: var(--pc-accent); --bs-btn-color: var(--bs-body-bg); }
+.btn-outline-primary { --bs-btn-color: var(--pc-accent); --bs-btn-border-color: var(--pc-accent);
+                       --bs-btn-hover-bg: var(--pc-accent); --bs-btn-hover-border-color: var(--pc-accent);
+                       --bs-btn-active-bg: var(--pc-accent); }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; max-width: 720px; margin: 0 auto;
+          padding: max(.75rem, env(safe-area-inset-top)) 1rem .5rem; }
+.topbar a { text-decoration: none; color: var(--bs-secondary-color); }
+.brand { font-weight: 600; letter-spacing: .06em; text-transform: uppercase; font-size: .85rem; }
+.topnav a { margin-left: 1.1rem; font-size: .95rem; }
+.page { max-width: 720px; margin: 0 auto; padding: .25rem 1rem 3rem; }
+
+.card-title-big { font-size: 1.55rem; line-height: 1.25; font-weight: 650; margin: .25rem 0 .4rem; }
+.flag-mark { color: #d08a00; font-size: 1.1rem; vertical-align: middle; }
+.tags { display: flex; flex-wrap: wrap; gap: .35rem; }
+.tag { font-size: .8rem; padding: .1rem .55rem; border-radius: 999px; border: 1px solid var(--bs-border-color);
+       color: var(--bs-secondary-color); text-decoration: none; }
+.tag.active { background: var(--pc-accent); border-color: var(--pc-accent); color: var(--bs-body-bg); }
+
+.card-text { font-size: 1.08rem; line-height: 1.6; margin-bottom: 1rem; overflow-wrap: anywhere; }
+.card-text p { margin-bottom: .85rem; }
+.card-text.original { border-left: 3px solid var(--bs-border-color); padding-left: .8rem; color: var(--bs-secondary-color); }
+.card-img { display: block; max-width: 100%; height: auto; border-radius: .6rem; margin: 0 auto 1rem;
+            border: 1px solid var(--bs-border-color); }
+
+/* blanks: hidden answer keeps its width so the sentence doesn't jump */
+.blank { font: inherit; border: none; padding: 0 .2rem; margin: 0 .05rem; border-radius: .3rem;
+         background: var(--pc-blank); border-bottom: 2px solid var(--pc-accent); cursor: pointer; color: inherit; }
+.blank .answer { visibility: hidden; }
+.blank.shown { background: transparent; }
+.blank.shown .answer { visibility: visible; font-weight: 600; color: var(--pc-accent); }
+
+.recall { border-top: 1px solid var(--bs-border-color); padding-top: .9rem; margin-top: .5rem; }
+.recall h2 { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--bs-secondary-color); }
+.recall li { margin-bottom: .55rem; font-size: 1.05rem; }
+
+.next-btn { padding: .8rem; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; align-items: center; }
+.skip-form { display: flex; align-items: center; gap: .4rem; font-size: .9rem; color: var(--bs-secondary-color); }
+.skip-form .days { width: 3.6rem; }
+.meta { margin-top: 1.25rem; font-size: .8rem; color: var(--bs-secondary-color); }
+
+.card-list { list-style: none; padding: 0; margin: 0; }
+.card-list li { display: flex; align-items: baseline; gap: .6rem; padding: .6rem 0; border-bottom: 1px solid var(--bs-border-color); }
+.card-list .title { flex: 1; text-decoration: none; color: inherit; }
+.card-list .badges { color: var(--bs-secondary-color); font-size: .85rem; letter-spacing: .15em; }
+.card-list .edit { font-size: .85rem; color: var(--bs-secondary-color); }
+
+.editor { min-height: 12rem; font-size: 1rem; }
+.ql-toolbar.ql-snow, .ql-container.ql-snow { border-color: var(--bs-border-color); }
+[data-bs-theme="dark"] .ql-snow .ql-stroke { stroke: #bbb; }
+[data-bs-theme="dark"] .ql-snow .ql-fill { fill: #bbb; }
+[data-bs-theme="dark"] .ql-snow .ql-picker { color: #bbb; }
+.thumbs { display: flex; flex-wrap: wrap; gap: .4rem; }
+.thumbs img { height: 72px; border-radius: .3rem; border: 1px solid var(--bs-border-color); }
+details summary { cursor: pointer; color: var(--bs-secondary-color); }
+.ql-editor { font-size: 1rem; line-height: 1.55; }
+.ql-editor p { margin-bottom: .7rem; }
