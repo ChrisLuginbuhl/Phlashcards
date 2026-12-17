@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}All cards · Phlashcards{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Cards <span class="text-body-secondary fw-normal">({{ cards|length }})</span></h1>
+
+<input type="search" class="form-control mb-2" id="filter" placeholder="Filter by title…" autocomplete="off">
+
+<div class="tags mb-3">
+  <a class="tag {{ 'active' if not tag and not show }}" href="{{ url_for('list_cards') }}">All</a>
+  <a class="tag {{ 'active' if show == 'flagged' }}" href="{{ url_for('list_cards', show='flagged') }}">⚑ Flagged</a>
+  {% for t in all_tags %}
+    <a class="tag {{ 'active' if t == tag }}" href="{{ url_for('list_cards', tag=t) }}">{{ t }}</a>
+  {% endfor %}
+  <a class="tag {{ 'active' if show == 'archived' }}" href="{{ url_for('list_cards', show='archived') }}">Archived</a>
+</div>
+
+<ul class="card-list" id="list">
+  {% for c in cards %}
+  <li data-title="{{ c.title|lower }}">
+    <a href="{{ url_for('show_card', card_id=c.card_id) }}" class="title">{{ c.title or '(untitled)' }}</a>
+    <span class="badges">
+      {% if c.flagged %}<span title="Flagged">⚑</span>{% endif %}
+      {% if c.images %}<span title="Has images">▣</span>{% endif %}
+      {% if c.questions %}<span title="Has recall prompts">?</span>{% endif %}
+      {% if c.rec_id not in eligible_ids and not c.archived %}<span title="Not in rotation (skipped or excluded tag)">⏸</span>{% endif %}
+    </span>
+    <a class="edit" href="{{ url_for('edit_card', card_id=c.card_id) }}">Edit</a>
+  </li>
+  {% endfor %}
+</ul>
+
+<form method="post" action="{{ url_for('reload_deck') }}" class="mt-4">
+  {{ action_form.csrf_token }}
+  <button class="btn btn-sm btn-outline-secondary">Reload from Airtable</button>
+  <span class="text-body-secondary small ms-2">Cards refresh automatically every {{ refresh_minutes }} minutes.</span>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  const f = document.getElementById('filter');
+  f.addEventListener('input', () => {
+    const q = f.value.trim().toLowerCase();
+    document.querySelectorAll('#list li').forEach(li => li.hidden = q && !li.dataset.title.includes(q));
+  });
+</script>
+{% endblock %}

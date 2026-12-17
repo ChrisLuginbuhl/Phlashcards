@@ -1,74 +1,90 @@
-{% include "header.html" %}
-{% import "bootstrap/wtf.html" as wtf %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles-cards.css') }}">
-
-  <!-- Page Header -->
-  <header class="masthead" style="background-image: url('{{ card.img_url }}')">
-    <div class="overlay"></div>
-    <div class="container">
-      <div class="row">
-        <div class="col-lg-8 col-md-10 mx-auto">
-          <div class="post-heading">
-            <h1>{{ card.title }}</h1>
-            <h2 class="subheading">{{ card.subtitle }}</h2>
-            <span class="meta">Added by
-<!--              {% for user in all_users %}-->
-<!--                {% if user.id | string == card.author_id | string %}-->
-<!--                  <a href="#">{{ user.name }}</a>-->
-<!--                {% endif %}-->
-<!--              {% endfor %}-->
-
-<!--              Rather than all of the above, use the back populated card.author attribute. It is a User object.-->
-              {{ card.author.name }}
-              on {{ card.date_created }}</span>
-          </div>
-        </div>
+{% extends "base.html" %}
+{% block title %}{{ card.title }} · Phlashcards{% endblock %}
+{% block content %}
+<article class="card-view">
+  <header class="mb-3">
+    <h1 class="card-title-big">{{ card.title }}{% if card.flagged %} <span class="flag-mark" title="Flagged">⚑</span>{% endif %}</h1>
+    {% if card.tags %}
+      <div class="tags">
+        {% for t in card.tags %}<a class="tag" href="{{ url_for('list_cards', tag=t) }}">{{ t }}</a>{% endfor %}
       </div>
-    </div>
+    {% endif %}
   </header>
 
-  <!-- Card Content -->
-  <article>
-    <div class="container">
-      <div class="row">
-        <div class="col-lg-8 col-md-10 mx-auto">
-            {{ card.body|safe }}
-          <hr>
-            {% if is_admin %}
-              <div class="clearfix">
-              <a class="btn btn-primary float-right" href="{{url_for('edit_card', card_id=card.id)}}">Edit Card</a>
-              </div>
-            {% endif %}
-
-
-<!--           Comments Area -->
-          <div class="col-lg-8 col-md-10 mx-auto comment">
-            {{ ckeditor.load() }}
-            {{ ckeditor.config(name='text') }}
-            {{ wtf.quick_form(form, novalidate=True, button_map={"submit": "primary"}) }}
-              <ul class="commentList">
-                {% if comments %}
-                {% for comment in comments %}
-                <li>
-                    <div class="commenterImage">
-<!--                      <img src="https://pbs.twimg.com/profile_images/744849215675838464/IH0FNIXk.jpg"/>-->
-                        <img src="{{ comment.comment_author.email | gravatar }}"/>
-                    </div>
-                    <div class="commentText">
-                      <p>{{ comment.text | safe }}</p>
-                      <span class="date sub-text">{{ comment.comment_author.name }}</span>
-                    </div>
-                </li>
-                {% endfor %}
-                {% endif %}
-              </ul>
-            </div>
-
-
-          </div>
-      </div>
+  {% if image_prompt %}
+    {# Image-only card: recall the picture from the title, then reveal #}
+    <div class="hidden-block" id="image-block" hidden>
+      {% for im in images %}<a href="{{ im.full }}"><img class="card-img" src="{{ im.src }}" alt="{{ im.name }}"></a>{% endfor %}
     </div>
-  </article>
+    <button type="button" class="btn btn-primary w-100 mb-3" data-reveal="image-block">Reveal</button>
 
-  <hr>
-{% include "footer.html" %}
+  {% else %}
+    {% for im in images %}<a href="{{ im.full }}"><img class="card-img" src="{{ im.src }}" alt="{{ im.name }}"></a>{% endfor %}
+
+    {% if recall.kind == "blanks" %}
+      <div class="card-text blanks" id="blanks">{{ recall.blanks_html }}</div>
+      <div class="d-flex gap-2 mb-3">
+        <button type="button" class="btn btn-outline-primary flex-fill" id="reveal-all">Reveal all {{ recall.blank_count }}</button>
+        {% if body %}<button type="button" class="btn btn-outline-secondary flex-fill" data-reveal="full-text">Original text</button>{% endif %}
+      </div>
+      {% if body %}<div class="card-text original" id="full-text" hidden>{{ body }}</div>{% endif %}
+    {% elif body %}
+      <div class="card-text">{{ body }}</div>
+    {% endif %}
+
+    {% if recall.kind == "questions" %}
+      <section class="recall">
+        <h2>Recall</h2>
+        <ol>{% for q in recall.items %}<li>{{ q }}</li>{% endfor %}</ol>
+      </section>
+    {% endif %}
+  {% endif %}
+
+  <a class="btn btn-primary btn-lg w-100 my-3 next-btn" href="{{ url_for('show_next') }}">Next card</a>
+
+  <div class="actions">
+    <form method="post" action="{{ url_for('skip_card', card_id=card.card_id) }}" class="skip-form">
+      {{ skip_form.csrf_token }}
+      <label for="days" class="visually-hidden">Days to skip</label>
+      <span>Skip</span>
+      {{ skip_form.days(class="form-control form-control-sm days", inputmode="numeric", min=1, id="days") }}
+      <span>days</span>
+      <button class="btn btn-sm btn-outline-secondary">Skip</button>
+    </form>
+    <div class="d-flex gap-2">
+      <form method="post" action="{{ url_for('flag_card', card_id=card.card_id) }}">
+        {{ action_form.csrf_token }}
+        <button class="btn btn-sm {{ 'btn-warning' if card.flagged else 'btn-outline-warning' }}">⚑ {{ 'Unflag' if card.flagged else 'Flag' }}</button>
+      </form>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('edit_card', card_id=card.card_id) }}">Edit</a>
+      <form method="post" action="{{ url_for('archive_card', card_id=card.card_id) }}"
+            onsubmit="return confirm('Archive this card? It will stop coming up.');">
+        {{ action_form.csrf_token }}
+        <button class="btn btn-sm btn-outline-danger">Archive</button>
+      </form>
+    </div>
+  </div>
+  <p class="meta">Card {{ card.card_id }} · seen {{ card.num_views }} time{{ '' if card.num_views == 1 else 's' }}</p>
+</article>
+{% endblock %}
+{% block scripts %}
+<script>
+  // tap a blank to reveal it; tap again to hide
+  document.querySelectorAll('.blank').forEach(b => b.addEventListener('click', () => b.classList.toggle('shown')));
+  const all = document.getElementById('reveal-all');
+  if (all) all.addEventListener('click', () => {
+    const blanks = document.querySelectorAll('.blank');
+    const hide = [...blanks].every(b => b.classList.contains('shown'));
+    blanks.forEach(b => b.classList.toggle('shown', !hide));
+    all.textContent = hide ? all.dataset.label : 'Hide all';
+  });
+  if (all) all.dataset.label = all.textContent;
+  document.querySelectorAll('[data-reveal]').forEach(btn => btn.addEventListener('click', () => {
+    const el = document.getElementById(btn.dataset.reveal);
+    el.hidden = !el.hidden;
+    if (btn.dataset.reveal === 'image-block') btn.textContent = el.hidden ? 'Reveal' : 'Hide';
+  }));
+  // flash messages fade after a few seconds
+  setTimeout(() => document.querySelectorAll('.flash').forEach(f => f.remove()), 4000);
+</script>
+{% endblock %}

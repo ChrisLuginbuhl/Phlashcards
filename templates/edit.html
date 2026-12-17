@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if card else 'New card' }} · Phlashcards{% endblock %}
+{% block head %}
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">{% if card %}Edit card {{ card.card_id }}{% else %}New card{% endif %}</h1>
+
+<form method="post" enctype="multipart/form-data" id="card-form" novalidate>
+  {{ form.csrf_token }}
+  {{ form.body(id="body-field") }}
+
+  <div class="mb-3">
+    {{ form.title.label(class="form-label") }}
+    {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""), autocomplete="off") }}
+    {% for e in form.title.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Card text</label>
+    <div id="editor" class="editor"></div>
+    <div class="form-text">Leave empty for a picture card: the title becomes the prompt and the images stay hidden until you tap Reveal.</div>
+  </div>
+
+  <div class="mb-3">
+    {{ form.tags.label(class="form-label") }}
+    {{ form.tags(class="form-control", autocapitalize="off") }}
+  </div>
+
+  {% if images %}
+  <div class="mb-2">
+    <label class="form-label">Images on this card</label>
+    <div class="thumbs">{% for im in images %}<img src="{{ im.src }}" alt="{{ im.name }}">{% endfor %}</div>
+    <div class="form-text">Remove images in Airtable.</div>
+  </div>
+  {% endif %}
+
+  <div class="mb-3">
+    {{ form.new_images.label(class="form-label") }}
+    {{ form.new_images(class="form-control", accept="image/*", multiple=True) }}
+    {% for e in form.new_images.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+  </div>
+  <div class="mb-3">
+    {{ form.image_url.label(class="form-label") }}
+    {{ form.image_url(class="form-control" + (" is-invalid" if form.image_url.errors else ""), placeholder="https://…", inputmode="url") }}
+    {% for e in form.image_url.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+  </div>
+
+  <details class="mb-3" {% if form.questions.data %}open{% endif %}>
+    <summary>Recall prompts</summary>
+    {{ form.questions.label(class="form-label small mt-2") }}
+    {{ form.questions(class="form-control font-monospace small", rows=5) }}
+  </details>
+
+  <details class="mb-3">
+    <summary>Schedule</summary>
+    <div class="row g-2 mt-1">
+      <div class="col-12 col-sm-6">
+        {{ form.initial_frequency.label(class="form-label small") }}
+        {{ form.initial_frequency(class="form-control", inputmode="numeric") }}
+        {% for e in form.initial_frequency.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="col-12 col-sm-6">
+        {{ form.frequency_decay.label(class="form-label small") }}
+        {{ form.frequency_decay(class="form-control", inputmode="numeric") }}
+        {% for e in form.frequency_decay.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="col-12 col-sm-6">
+        {{ form.skip_until.label(class="form-label small") }}
+        {{ form.skip_until(class="form-control") }}
+      </div>
+      <div class="col-12 col-sm-6 d-flex align-items-end">
+        <div class="form-check">{{ form.flagged(class="form-check-input") }} {{ form.flagged.label(class="form-check-label") }}</div>
+      </div>
+    </div>
+  </details>
+
+  <div class="d-flex gap-2">
+    {{ form.submit(class="btn btn-primary flex-fill") }}
+    <a class="btn btn-outline-secondary" href="{{ url_for('show_card', card_id=card.card_id) if card else url_for('show_next') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script>
+  const quill = new Quill('#editor', {
+    theme: 'snow',
+    modules: { toolbar: [['bold', 'italic', 'underline'], [{ header: 2 }, { header: 3 }],
+                         [{ list: 'ordered' }, { list: 'bullet' }], ['blockquote', 'code-block', 'link'], ['clean']] },
+  });
+  const initial = {{ (form.body.data or body_for_editor) | tojson }};
+  if (initial) quill.clipboard.dangerouslyPasteHTML(initial);  // the server already sanitized this
+  document.getElementById('card-form').addEventListener('submit', () => {
+    const empty = quill.getText().trim() === '';
+    document.getElementById('body-field').value = empty ? '' : quill.getSemanticHTML();
+  });
+</script>
+{% endblock %}
